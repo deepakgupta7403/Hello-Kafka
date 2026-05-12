@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: HelloKafka
+
+# ---------------------------------------------------------------------------
+# App-owned Kafka configuration (Spring Boot 4 has no Kafka auto-config, so
+# every setting is wired by our @Configuration classes, not by the framework)
+# ---------------------------------------------------------------------------
+app:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id: hello-kafka-app
+    # Transactional producer prefix — Kafka requires it to be stable per
+    # instance for fencing. In a multi-instance deployment, append the
+    # instance id (e.g. POD name) so each producer has a unique prefix.
+    transaction-id-prefix: hello-kafka-tx-
+    topics:
+      orders: orders.events
+      orders-dlt: orders.events.DLT
+      payments: payments.events
+      notifications: notifications.events
+
+# ---------------------------------------------------------------------------
+# Actuator — expose health and metrics
+# ---------------------------------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: always
+
+# ---------------------------------------------------------------------------
+# Logging — turn DEBUG locally to see Kafka in action
+# ---------------------------------------------------------------------------
+logging:
+  level:
+    root: INFO
+    in.deepak.hellokafka: DEBUG
+    org.springframework.kafka: INFO
+    org.apache.kafka: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+
+server:
+  port: 8080
+
+# ---------------------------------------------------------------------------
+# springdoc-openapi — OpenAPI spec at /v3/api-docs, Swagger UI at /swagger-ui.html
+# ---------------------------------------------------------------------------
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    try-it-out-enabled: true
+    display-request-duration: true
+  packages-to-scan: in.deepak.hellokafka.controller
+  show-actuator: false

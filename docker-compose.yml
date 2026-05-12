@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------
+# Local Kafka stack for the HelloKafka app.
+#
+#   * Apache Kafka 3.7 in KRaft mode  (no ZooKeeper required)
+#   * Kafka UI on http://localhost:8085  (browse topics, consumers, offsets)
+#
+# Bring it up:    docker compose up -d
+# Tear it down:   docker compose down -v
+# ---------------------------------------------------------------------------
+services:
+  kafka:
+    # Bitnami moved free public images to the bitnamilegacy org in Aug 2025;
+    # bitnami/kafka:3.7 no longer resolves on Docker Hub. The legacy fork is a
+    # drop-in for the KAFKA_CFG_* env vars and /bitnami/kafka volume path.
+    image: bitnamilegacy/kafka:3.7
+    container_name: hello-kafka
+    ports:
+      - "9092:9092"     # external listener for the Spring Boot app
+      - "9093:9093"     # controller listener (internal)
+    environment:
+      # ---- KRaft (controller + broker in one process) ----
+      KAFKA_CFG_NODE_ID: 1
+      KAFKA_CFG_PROCESS_ROLES: controller,broker
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # ---- Listeners ----
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+
+      # ---- Sensible defaults for local dev ----
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_CFG_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_CFG_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      ALLOW_PLAINTEXT_LISTENER: "yes"
+    volumes:
+      - kafka-data:/bitnami/kafka
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: hello-kafka-ui
+    depends_on:
+      - kafka
+    ports:
+      - "8085:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      DYNAMIC_CONFIG_ENABLED: "true"
+
+volumes:
+  kafka-data:

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -q -DskipTests compile)",
+      "Bash(unzip -l /c/Users/deepa/.m2/repository/org/springframework/boot/spring-boot-autoconfigure/4.0.6/spring-boot-autoconfigure-4.0.6.jar)",
+      "Bash(curl -s \"https://search.maven.org/solrsearch/select?q=g:org.springframework.boot+AND+a:spring-boot-starter-kafka&wt=json\")",
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('found:',d.get\\('response',{}\\).get\\('numFound'\\)\\); [print\\(doc.get\\('id'\\),doc.get\\('latestVersion'\\)\\) for doc in d.get\\('response',{}\\).get\\('docs',[]\\)]\")",
+      "Bash(curl -s \"https://repo.spring.io/release/org/springframework/boot/spring-boot-dependencies/4.0.6/spring-boot-dependencies-4.0.6.pom\" -o /tmp/sbdeps.pom)",
+      "Read(//tmp/**)",
+      "Bash(curl -sL \"https://repo1.maven.org/maven2/org/springframework/boot/spring-boot-dependencies/4.0.6/spring-boot-dependencies-4.0.6.pom\" -o /tmp/sbdeps.pom)",
+      "Bash(jar tf *)",
+      "Bash(./mvnw -DskipTests compile)",
+      "Bash(./mvnw -DskipTests clean compile)",
+      "Bash(javap -p org/springframework/kafka/support/serializer/JacksonJsonDeserializer.class)",
+      "Bash(./mvnw test *)",
+      "WebSearch",
+      "Bash(./mvnw.cmd -q -DskipTests compile)",
+      "Bash(./mvnw.cmd -DskipTests compile)",
+      "Bash(./mvnw.cmd clean *)"
+    ]
+  }
+}

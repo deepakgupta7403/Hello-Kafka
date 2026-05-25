@@ -16,7 +16,9 @@
       "WebSearch",
       "Bash(./mvnw.cmd -q -DskipTests compile)",
       "Bash(./mvnw.cmd -DskipTests compile)",
-      "Bash(./mvnw.cmd clean *)"
+      "Bash(./mvnw.cmd clean *)",
+      "Bash(Select-Object -First 50)",
+      "PowerShell(\\(Get-Item \"C:\\\\Users\\\\deepa\\\\IdeaProjects\\\\HelloKafka\\\\src\\\\main\\\\java\\\\in\\\\deepak\\\\hellokafka\\\\controller\\\\LiveEventStreamController.java\"\\).LastWriteTime = Get-Date; & \"C:\\\\Users\\\\deepa\\\\IdeaProjects\\\\HelloKafka\\\\mvnw.cmd\" -DskipTests compile 2>&1 | Select-Object -Last 30)"
     ]
   }
 }

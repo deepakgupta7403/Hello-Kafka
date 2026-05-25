@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kafka Explained — A Visual Guide to Apache Kafka</title>
+  <meta name="description" content="Learn Apache Kafka the easy way: architecture, topics, partitions, producers, consumers, and hands-on Spring Boot examples." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="logo" href="#top">
+        <span class="logo-mark">K</span>
+        <span>Kafka<strong>Explained</strong></span>
+      </a>
+      <nav class="primary-nav">
+        <a href="#what-is-kafka">What is Kafka?</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#concepts">Concepts</a>
+        <a href="#use-cases">Use Cases</a>
+        <a href="#playground">Playground</a>
+        <a href="docs.html">Docs</a>
+        <a class="btn btn-ghost" href="live.html">⦿ Live Lab →</a>
+      </nav>
+      <button class="theme-toggle" aria-label="Toggle theme" id="themeToggle">◐</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-bg">
+        <span class="orb orb-1"></span>
+        <span class="orb orb-2"></span>
+        <span class="orb orb-3"></span>
+      </div>
+      <div class="container hero-inner">
+        <span class="eyebrow">Apache Kafka · the distributed event streaming platform</span>
+        <h1>
+          Understand <span class="grad">Kafka</span> the
+          <span class="grad alt">visual</span> way.
+        </h1>
+        <p class="lede">
+          A friendly, no-fluff guide to topics, partitions, producers, consumers,
+          consumer groups, and the patterns that make Kafka the backbone of
+          modern real-time systems.
+        </p>
+        <div class="hero-actions">
+          <a href="#what-is-kafka" class="btn btn-primary">Start Learning</a>
+          <a href="live.html" class="btn btn-secondary">⦿ Open Live Lab</a>
+          <a href="docs.html" class="btn btn-secondary">Read the Docs</a>
+        </div>
+
+        <!-- Animated mini-pipeline -->
+        <div class="pipeline" aria-hidden="true">
+          <div class="node producer">
+            <div class="node-icon">P</div>
+            <span>Producer</span>
+          </div>
+          <div class="wire">
+            <span class="packet"></span>
+            <span class="packet"></span>
+            <span class="packet"></span>
+          </div>
+          <div class="node broker">
+            <div class="node-icon">K</div>
+            <span>Kafka Broker</span>
+          </div>
+          <div class="wire">
+            <span class="packet"></span>
+            <span class="packet"></span>
+            <span class="packet"></span>
+          </div>
+          <div class="node consumer">
+            <div class="node-icon">C</div>
+            <span>Consumer</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHAT IS KAFKA -->
+    <section id="what-is-kafka" class="section">
+      <div class="container">
+        <span class="section-eyebrow">01 · The basics</span>
+        <h2>What is Apache Kafka?</h2>
+        <p class="section-lede">
+          Kafka is an <strong>open-source distributed event streaming platform</strong>
+          used to publish, subscribe to, store, and process streams of records in
+          real-time. Think of it as a high-throughput, durable, replayable
+          message log shared by every service in your system.
+        </p>
+
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-icon">⚡</div>
+            <h3>High Throughput</h3>
+            <p>Designed to handle millions of events per second with low latency on commodity hardware.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🔁</div>
+            <h3>Durable & Replayable</h3>
+            <p>Events are persisted to disk and replicated. Consumers can rewind and re-read history at any time.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🌐</div>
+            <h3>Distributed</h3>
+            <p>Runs as a cluster of brokers. Scales horizontally and survives node failures gracefully.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🔌</div>
+            <h3>Decoupled</h3>
+            <p>Producers don't know about consumers. Add new subscribers without touching the source.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <span class="section-eyebrow">02 · Big picture</span>
+        <h2>Architecture at a glance</h2>
+        <p class="section-lede">
+          Kafka organizes data into <em>topics</em>, splits each topic into
+          <em>partitions</em>, and distributes those partitions across a cluster of
+          <em>brokers</em>. Producers write; consumers read.
+        </p>
+
+        <div class="arch-diagram">
+          <div class="arch-col">
+            <div class="arch-label">Producers</div>
+            <div class="arch-box producer-box">
+              <span>OrderService</span>
+              <span>PaymentAPI</span>
+              <span>ClickTracker</span>
+            </div>
+          </div>
+
+          <div class="arch-arrow">→</div>
+
+          <div class="arch-col">
+            <div class="arch-label">Kafka Cluster</div>
+            <div class="arch-cluster">
+              <div class="broker">
+                <h4>Broker 1</h4>
+                <div class="partition p-leader">orders · P0 (leader)</div>
+                <div class="partition">orders · P1 (replica)</div>
+              </div>
+              <div class="broker">
+                <h4>Broker 2</h4>
+                <div class="partition p-leader">orders · P1 (leader)</div>
+                <div class="partition">orders · P2 (replica)</div>
+              </div>
+              <div class="broker">
+                <h4>Broker 3</h4>
+                <div class="partition p-leader">orders · P2 (leader)</div>
+                <div class="partition">orders · P0 (replica)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-arrow">→</div>
+
+          <div class="arch-col">
+            <div class="arch-label">Consumer Groups</div>
+            <div class="arch-box consumer-box">
+              <span>analytics-group</span>
+              <span>billing-group</span>
+              <span>audit-group</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Modern Kafka uses KRaft mode</strong> — the controller quorum
+          replaces ZooKeeper, so a cluster is just brokers talking to each other.
+          Simpler ops, faster failover.
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE CONCEPTS -->
+    <section id="concepts" class="section">
+      <div class="container">
+        <span class="section-eyebrow">03 · Vocabulary</span>
+        <h2>Core concepts you must know</h2>
+
+        <div class="concepts">
+          <div class="concept">
+            <div class="concept-num">01</div>
+            <h3>Topic</h3>
+            <p>A named log of events. Like a table, but append-only. Example: <code>orders</code>, <code>payments</code>, <code>page-views</code>.</p>
+          </div>
+          <div class="concept">
+            <div class="concept-num">02</div>
+            <h3>Partition</h3>
+            <p>A topic is split into ordered, immutable partitions. Partitions enable parallelism — more partitions = more consumers in parallel.</p>
+          </div>
+          <div class="concept">
+            <div class="concept-num">03</div>
+            <h3>Offset</h3>
+            <p>A monotonically increasing ID for each record inside a partition. Consumers track which offset they've read.</p>
+          </div>
+          <div class="concept">
+            <div class="concept-num">04</div>
+            <h3>Producer</h3>
+            <p>An app that publishes records to a topic. Can choose the partition explicitly, by key hash, or round-robin.</p>
+          </div>
+          <div class="concept">
+            <div class="concept-num">05</div>
+            <h3>Consumer</h3>
+            <p>An app that subscribes to topics and processes records. Tracks its position via committed offsets.</p>
+          </div>
+          <div class="concept">
+            <div class="concept-num">06</div>
+            <h3>Consumer Group</h3>
+            <p>A set of consumers cooperatively reading a topic. Each partition is consumed by exactly one member of the group at a time.</p>
+          </div>
+          <div class="concept">
+            <div class="concept-num">07</div>
+            <h3>Broker</h3>
+            <p>A Kafka server. A cluster has many brokers; each holds some partitions and replicates others for fault tolerance.</p>
+          </div>
+          <div class="concept">
+            <div class="concept-num">08</div>
+            <h3>Replication & ISR</h3>
+            <p>Each partition has a leader + N followers. The In-Sync Replica set (ISR) is the followers caught up to the leader.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USE CASES -->
+    <section id="use-cases" class="section section-alt">
+      <div class="container">
+        <span class="section-eyebrow">04 · Where Kafka shines</span>
+        <h2>Real-world use cases</h2>
+        <div class="usecase-grid">
+          <div class="usecase">
+            <h3>📈 Activity tracking</h3>
+            <p>Capture clicks, views, and searches from web/mobile and stream into analytics & ML.</p>
+          </div>
+          <div class="usecase">
+            <h3>💳 Event-driven microservices</h3>
+            <p>Decouple services with events — orders, payments, shipments, notifications.</p>
+          </div>
+          <div class="usecase">
+            <h3>🛡️ Log aggregation</h3>
+            <p>Funnel logs from thousands of servers into a unified, replayable stream.</p>
+          </div>
+          <div class="usecase">
+            <h3>🔄 CDC (Change Data Capture)</h3>
+            <p>Stream database changes (Debezium → Kafka) to keep search, cache, and warehouses in sync.</p>
+          </div>
+          <div class="usecase">
+            <h3>📊 Real-time stream processing</h3>
+            <p>Aggregate, join, and enrich streams using Kafka Streams or Apache Flink.</p>
+          </div>
+          <div class="usecase">
+            <h3>🔔 Notifications & fan-out</h3>
+            <p>Single event triggers email, SMS, push, audit log, analytics — all reading the same topic.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYGROUND -->
+    <section id="playground" class="section">
+      <div class="container">
+        <span class="section-eyebrow">05 · Try it</span>
+        <h2>Interactive playground</h2>
+        <p class="section-lede">
+          Send a message to a topic and watch it land in a partition based on its
+          key. Same hashing rule Kafka uses — same key always goes to the same partition.
+        </p>
+
+        <div class="playground">
+          <div class="pg-form">
+            <label>Message key
+              <input id="pgKey" type="text" value="order-42" />
+            </label>
+            <label>Message value
+              <input id="pgValue" type="text" value='{"id":42,"amount":99.50}' />
+            </label>
+            <label>Partition count
+              <input id="pgPartitions" type="number" min="1" max="12" value="4" />
+            </label>
+            <button class="btn btn-primary" id="pgSend">Publish event</button>
+          </div>
+
+          <div class="pg-vis" id="pgVis"></div>
+
+          <div class="pg-log" id="pgLog">
+            <div class="pg-log-empty">Events you publish will appear here…</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="section cta">
+      <div class="container cta-inner">
+        <h2>Ready to go deeper?</h2>
+        <p>Open the <strong>Live Lab</strong> to send real events into the
+        running HelloKafka app and watch them flow into Kafka partitions in
+        real time — or read the documentation for installation, CLI, Spring
+        Boot integration, and production best practices.</p>
+        <div class="hero-actions" style="justify-content:center;margin-top:8px;">
+          <a href="live.html" class="btn btn-primary">⦿ Open the Live Lab</a>
+          <a href="docs.html" class="btn btn-secondary">Read the Docs</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="logo">
+          <span class="logo-mark">K</span>
+          <span>Kafka<strong>Explained</strong></span>
+        </div>
+        <p class="muted">A learning companion for the HelloKafka Spring Boot project.</p>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="#what-is-kafka">What is Kafka?</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#concepts">Core concepts</a>
+        <a href="#playground">Playground</a>
+      </div>
+      <div>
+        <h4>Docs</h4>
+        <a href="docs.html#install">Installation</a>
+        <a href="docs.html#cli">CLI cheatsheet</a>
+        <a href="docs.html#spring">Spring Boot</a>
+        <a href="docs.html#bestpractices">Best practices</a>
+      </div>
+      <div>
+        <h4>Official</h4>
+        <a href="https://kafka.apache.org/" target="_blank" rel="noopener">Apache Kafka</a>
+        <a href="https://kafka.apache.org/documentation/" target="_blank" rel="noopener">Kafka Docs</a>
+        <a href="https://spring.io/projects/spring-kafka" target="_blank" rel="noopener">Spring for Kafka</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>Built with ♥ for the HelloKafka project · © <span id="year"></span></span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

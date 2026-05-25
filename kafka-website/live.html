@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Lab — Kafka Explained</title>
+  <meta name="description" content="Send real events to the HelloKafka Spring Boot app and watch them land in the correct partition in real time." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="live.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body class="lab-body">
+  <header class="site-header">
+    <div class="container nav">
+      <a class="logo" href="index.html">
+        <span class="logo-mark">K</span>
+        <span>Kafka<strong>Explained</strong></span>
+      </a>
+      <nav class="primary-nav">
+        <a href="index.html">Home</a>
+        <a href="docs.html">Documentation</a>
+        <a class="btn btn-ghost active" href="live.html">⦿ Live Lab</a>
+      </nav>
+      <button class="theme-toggle" aria-label="Toggle theme" id="themeToggle">◐</button>
+    </div>
+  </header>
+
+  <main class="lab-main">
+    <div class="container">
+
+      <!-- Header strip -->
+      <section class="lab-hero">
+        <div>
+          <span class="eyebrow">Live Lab · backed by your running Spring Boot app</span>
+          <h1>Send events. Watch Kafka <span class="grad">move them</span>.</h1>
+          <p class="lede">
+            Every form below hits a real REST endpoint on <code>localhost:8080</code>.
+            The dashboard subscribes to <code>/api/live/events</code> (Server-Sent
+            Events) and shows each record the moment Kafka delivers it — into the
+            exact partition the broker chose.
+          </p>
+        </div>
+        <div class="health-card" id="healthCard">
+          <div class="health-row">
+            <span class="dot" id="sseDot"></span>
+            <span>Live stream:</span><strong id="sseState">connecting…</strong>
+          </div>
+          <div class="health-row">
+            <span class="dot" id="kafkaDot"></span>
+            <span>Kafka cluster:</span><strong id="kafkaState">checking…</strong>
+          </div>
+          <div class="health-meta" id="healthMeta">—</div>
+          <button class="btn btn-secondary btn-sm" id="refreshHealth">↻ refresh</button>
+        </div>
+      </section>
+
+      <!-- Counters -->
+      <section class="counter-row">
+        <div class="counter">
+          <span class="counter-label">Events received</span>
+          <span class="counter-val" id="cntTotal">0</span>
+        </div>
+        <div class="counter">
+          <span class="counter-label">orders.events</span>
+          <span class="counter-val" id="cntOrders">0</span>
+        </div>
+        <div class="counter">
+          <span class="counter-label">payments.events</span>
+          <span class="counter-val" id="cntPayments">0</span>
+        </div>
+        <div class="counter">
+          <span class="counter-label">notifications.events</span>
+          <span class="counter-val" id="cntNotifications">0</span>
+        </div>
+        <div class="counter danger">
+          <span class="counter-label">DLT (dead letter)</span>
+          <span class="counter-val" id="cntDlt">0</span>
+        </div>
+      </section>
+
+      <!-- Producers -->
+      <section class="lab-section">
+        <h2>① Produce events</h2>
+        <p class="muted">Forms below call your existing controllers. Open Kafka UI on <a href="http://localhost:8085" target="_blank" rel="noopener">localhost:8085</a> at any time for the broker's own view.</p>
+
+        <div class="forms-grid">
+
+          <!-- Create order -->
+          <form class="form-card" data-endpoint="POST /api/orders" id="orderForm">
+            <header>
+              <span class="badge orders">orders.events</span>
+              <h3>Create order</h3>
+              <p>One <code>OrderEvent</code>. The <em>customerId</em> is used as the key → same customer always lands on the same partition.</p>
+            </header>
+            <label>customerId<input name="customerId" value="CUST-101" required /></label>
+            <label>product<input name="product" value="MacBook Air" required /></label>
+            <label>quantity<input name="quantity" type="number" min="1" value="1" required /></label>
+            <label>amount<input name="amount" type="number" step="0.01" min="0.01" value="1299.00" required /></label>
+            <button class="btn btn-primary" type="submit">Publish order →</button>
+            <output class="form-out"></output>
+          </form>
+
+          <!-- Bulk orders (transactional) -->
+          <form class="form-card" data-endpoint="POST /api/orders/bulk" id="bulkForm">
+            <header>
+              <span class="badge orders">orders.events</span>
+              <span class="badge accent">transactional</span>
+              <h3>Bulk publish (atomic)</h3>
+              <p>Publishes N orders inside one Kafka transaction. <em>All or nothing</em> for any consumer reading with <code>read_committed</code>.</p>
+            </header>
+            <label>count<input name="count" type="number" min="1" max="50" value="5" required /></label>
+            <label>customerId<input name="customerId" value="CUST-BULK" required /></label>
+            <label>product<input name="product" value="iPad" required /></label>
+            <label>quantity<input name="quantity" type="number" min="1" value="2" required /></label>
+            <label>amount<input name="amount" type="number" step="0.01" min="0.01" value="599.00" required /></label>
+            <button class="btn btn-primary" type="submit">Publish batch →</button>
+            <output class="form-out"></output>
+          </form>
+
+          <!-- Cancel order -->
+          <form class="form-card" data-endpoint="POST /api/orders/{id}/cancel" id="cancelForm">
+            <header>
+              <span class="badge orders">orders.events</span>
+              <h3>Cancel an order</h3>
+              <p>Publishes a cancellation for an existing orderId. Same key → same partition → strict order vs. the original create.</p>
+            </header>
+            <label>orderId<input name="orderId" value="ORDER-42" required /></label>
+            <label>customerId<input name="customerId" value="CUST-101" required /></label>
+            <button class="btn btn-secondary" type="submit">Cancel →</button>
+            <output class="form-out"></output>
+          </form>
+
+          <!-- Payment -->
+          <form class="form-card" data-endpoint="POST /api/payments" id="paymentForm">
+            <header>
+              <span class="badge payments">payments.events</span>
+              <h3>Submit a payment</h3>
+              <p>One <code>PaymentEvent</code>. The payments topic has <strong>6 partitions</strong> — keys with different hashes spread across them.</p>
+            </header>
+            <label>orderId<input name="orderId" value="ORDER-42" required /></label>
+            <label>amount<input name="amount" type="number" step="0.01" min="0.01" value="99.50" required /></label>
+            <label>method
+              <select name="method">
+                <option>CARD</option><option>UPI</option><option>WALLET</option><option>NETBANKING</option>
+              </select>
+            </label>
+            <label class="row">
+              <input name="success" type="checkbox" checked /> success
+            </label>
+            <button class="btn btn-primary" type="submit">Pay →</button>
+            <output class="form-out"></output>
+          </form>
+
+          <!-- Payment load -->
+          <form class="form-card" data-endpoint="POST /api/payments/load" id="loadForm">
+            <header>
+              <span class="badge payments">payments.events</span>
+              <span class="badge accent">batch listener</span>
+              <h3>Load test</h3>
+              <p>Fire <em>N</em> payments at once to exercise the batch consumer. Watch the partition lanes fill in rapidly.</p>
+            </header>
+            <label>count<input name="count" type="number" min="1" max="200" value="30" required /></label>
+            <label>orderId<input name="orderId" value="ORDER-LOAD" required /></label>
+            <button class="btn btn-primary" type="submit">Flood →</button>
+            <output class="form-out"></output>
+          </form>
+
+          <!-- Notification -->
+          <form class="form-card" data-endpoint="POST /api/notifications" id="notifForm">
+            <header>
+              <span class="badge notifications">notifications.events</span>
+              <h3>Send notification</h3>
+              <p>Channel-routed event. Only <em>priority=high</em> passes the consumer's filter — others get dropped.</p>
+            </header>
+            <label>recipient<input name="recipient" value="user@example.com" required /></label>
+            <label>channel
+              <select name="channel">
+                <option>EMAIL</option><option>SMS</option><option>PUSH</option>
+              </select>
+            </label>
+            <label>message<input name="message" value="Hello from the live lab!" required /></label>
+            <label>priority
+              <select name="priority">
+                <option>high</option><option>normal</option><option>low</option>
+              </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Notify →</button>
+            <output class="form-out"></output>
+          </form>
+
+        </div>
+      </section>
+
+      <!-- Partition lanes -->
+      <section class="lab-section">
+        <h2>② Watch them land in partitions</h2>
+        <p class="muted">Each topic shows its real partitions. New records animate into the lane Kafka chose for them.</p>
+
+        <div class="topic-card">
+          <div class="topic-header">
+            <h3>orders.events</h3>
+            <span>3 partitions · key = customerId / orderId</span>
+            <button class="btn btn-ghost btn-sm clear-topic" data-topic="orders.events">clear</button>
+          </div>
+          <div class="lanes" data-topic="orders.events" data-partitions="3"></div>
+        </div>
+
+        <div class="topic-card">
+          <div class="topic-header">
+            <h3>payments.events</h3>
+            <span>6 partitions · key = orderId</span>
+            <button class="btn btn-ghost btn-sm clear-topic" data-topic="payments.events">clear</button>
+          </div>
+          <div class="lanes" data-topic="payments.events" data-partitions="6"></div>
+        </div>
+
+        <div class="topic-card">
+          <div class="topic-header">
+            <h3>notifications.events</h3>
+            <span>3 partitions · key = recipient</span>
+            <button class="btn btn-ghost btn-sm clear-topic" data-topic="notifications.events">clear</button>
+          </div>
+          <div class="lanes" data-topic="notifications.events" data-partitions="3"></div>
+        </div>
+
+        <div class="topic-card dlt">
+          <div class="topic-header">
+            <h3>orders.events.DLT</h3>
+            <span>dead-letter topic · only filled when retries are exhausted</span>
+            <button class="btn btn-ghost btn-sm clear-topic" data-topic="orders.events.DLT">clear</button>
+          </div>
+          <div class="lanes" data-topic="orders.events.DLT" data-partitions="3"></div>
+        </div>
+      </section>
+
+      <!-- Raw log -->
+      <section class="lab-section">
+        <h2>③ Raw event stream</h2>
+        <p class="muted">Every SSE message in the order it arrived. Click an entry to expand its JSON.</p>
+        <div class="raw-log" id="rawLog">
+          <div class="raw-empty">Waiting for the first event…</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="clearLog">clear log</button>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script src="live.js"></script>
+</body>
+</html>

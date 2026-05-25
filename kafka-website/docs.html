@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Documentation — Kafka Explained</title>
+  <meta name="description" content="Full documentation: installing Kafka, CLI commands, Spring Boot producers & consumers, error handling, and production best practices." />
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body class="docs-body">
+  <header class="site-header">
+    <div class="container nav">
+      <a class="logo" href="index.html">
+        <span class="logo-mark">K</span>
+        <span>Kafka<strong>Explained</strong></span>
+      </a>
+      <nav class="primary-nav">
+        <a href="index.html">Home</a>
+        <a href="index.html#concepts">Concepts</a>
+        <a class="btn btn-ghost" href="live.html">⦿ Live Lab</a>
+      </nav>
+      <button class="theme-toggle" aria-label="Toggle theme" id="themeToggle">◐</button>
+    </div>
+  </header>
+
+  <div class="docs-layout container">
+    <!-- SIDEBAR -->
+    <aside class="docs-sidebar">
+      <div class="sidebar-section">
+        <h4>Try it live</h4>
+        <a href="live.html">⦿ Live Lab</a>
+      </div>
+      <div class="sidebar-section">
+        <h4>Getting Started</h4>
+        <a href="#intro">Introduction</a>
+        <a href="#install">Installation</a>
+        <a href="#first-message">Your first message</a>
+      </div>
+      <div class="sidebar-section">
+        <h4>Core</h4>
+        <a href="#topics-partitions">Topics & Partitions</a>
+        <a href="#producers">Producers</a>
+        <a href="#consumers">Consumers</a>
+        <a href="#consumer-groups">Consumer Groups</a>
+        <a href="#replication">Replication & ISR</a>
+      </div>
+      <div class="sidebar-section">
+        <h4>CLI</h4>
+        <a href="#cli">Cheatsheet</a>
+      </div>
+      <div class="sidebar-section">
+        <h4>Spring Boot</h4>
+        <a href="#spring">Setup</a>
+        <a href="#spring-producer">Producer example</a>
+        <a href="#spring-consumer">Consumer example</a>
+        <a href="#spring-errors">Error handling & DLT</a>
+      </div>
+      <div class="sidebar-section">
+        <h4>Production</h4>
+        <a href="#bestpractices">Best practices</a>
+        <a href="#monitoring">Monitoring</a>
+        <a href="#faq">FAQ</a>
+      </div>
+    </aside>
+
+    <!-- CONTENT -->
+    <article class="docs-content">
+
+      <header class="docs-hero">
+        <span class="eyebrow">Documentation</span>
+        <h1>The HelloKafka Handbook</h1>
+        <p class="lede">Everything you need to go from <em>"what is a topic?"</em> to running a production-grade Kafka stack with Spring Boot.</p>
+      </header>
+
+      <!-- INTRO -->
+      <section id="intro">
+        <h2>Introduction</h2>
+        <p>Apache Kafka is a distributed, partitioned, replicated commit log service. It provides the functionality of a messaging system but with a unique design — every message you send is persisted to disk, replicated for safety, and can be re-read by any consumer that needs it.</p>
+
+        <div class="callout">
+          <strong>Mental model:</strong> Think of Kafka as a <em>shared, durable, replayable
+          log</em> sitting between your services. Producers append to the end. Consumers read at their own pace, tracking their own position.
+        </div>
+
+        <h3>Why not just use a database?</h3>
+        <ul>
+          <li><strong>Throughput</strong> — Kafka can sustain millions of writes per second on a small cluster.</li>
+          <li><strong>Backpressure-free fan-out</strong> — one event, N independent consumers, each at their own pace.</li>
+          <li><strong>Replayability</strong> — rebuild downstream state by replaying history.</li>
+          <li><strong>Ordering guarantees</strong> — strict per-partition ordering you can rely on.</li>
+        </ul>
+      </section>
+
+      <!-- INSTALL -->
+      <section id="install">
+        <h2>Installation</h2>
+        <p>The fastest way to get a local Kafka running is Docker. The HelloKafka project already ships a <code>docker-compose.yml</code> with Kafka in KRaft mode plus a web UI.</p>
+
+        <h3>1. Start the stack</h3>
+        <div class="code-block">
+          <div class="code-header"><span>bash</span><button class="copy-btn">Copy</button></div>
+<pre><code># From the project root
+docker compose up -d
+
+# Verify the broker is healthy
+docker ps --filter name=hello-kafka
+
+# Open Kafka UI in your browser
+# http://localhost:8085</code></pre>
+        </div>
+
+        <h3>2. Tear it down later</h3>
+        <div class="code-block">
+          <div class="code-header"><span>bash</span><button class="copy-btn">Copy</button></div>
+<pre><code>docker compose down -v   # -v also removes the volume</code></pre>
+        </div>
+
+        <h3>3. What you get</h3>
+        <ul>
+          <li><strong>Kafka 3.7 (KRaft mode)</strong> — single-node broker on <code>localhost:9092</code></li>
+          <li><strong>Provectus Kafka UI</strong> — browse topics, consumer groups, offsets on <code>localhost:8085</code></li>
+          <li><strong>No ZooKeeper</strong> — modern Kafka uses an internal controller quorum (KRaft)</li>
+        </ul>
+      </section>
+
+      <!-- FIRST MESSAGE -->
+      <section id="first-message">
+        <h2>Your first message (CLI)</h2>
+        <p>Open two terminals — one for producing, one for consuming.</p>
+
+        <h3>Terminal 1 — start a console consumer</h3>
+        <div class="code-block">
+          <div class="code-header"><span>bash</span><button class="copy-btn">Copy</button></div>
+<pre><code>docker exec -it hello-kafka kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 \
+  --topic hello \
+  --from-beginning</code></pre>
+        </div>
+
+        <h3>Terminal 2 — produce some messages</h3>
+        <div class="code-block">
+          <div class="code-header"><span>bash</span><button class="copy-btn">Copy</button></div>
+<pre><code>docker exec -it hello-kafka kafka-console-producer.sh \
+  --bootstrap-server localhost:9092 \
+  --topic hello
+
+> Hello, Kafka!
+> This is event two
+> ...</code></pre>
+        </div>
+
+        <p>Each line typed into the producer appears in the consumer. That's Kafka at its simplest.</p>
+      </section>
+
+      <!-- TOPICS & PARTITIONS -->
+      <section id="topics-partitions">
+        <h2>Topics & Partitions</h2>
+        <p>A <strong>topic</strong> is a named, append-only log of events. Each topic is split into one or more <strong>partitions</strong> — each partition is itself an ordered, immutable sequence of records.</p>
+
+        <div class="diagram-box">
+          <div class="topic-diagram">
+            <div class="td-title">Topic: <code>orders</code></div>
+            <div class="td-partition">
+              <span class="td-label">Partition 0</span>
+              <div class="td-cells">
+                <span>0</span><span>1</span><span>2</span><span>3</span><span class="td-empty">—</span><span class="td-empty">—</span>
+              </div>
+            </div>
+            <div class="td-partition">
+              <span class="td-label">Partition 1</span>
+              <div class="td-cells">
+                <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span class="td-empty">—</span>
+              </div>
+            </div>
+            <div class="td-partition">
+              <span class="td-label">Partition 2</span>
+              <div class="td-cells">
+                <span>0</span><span>1</span><span>2</span><span class="td-empty">—</span><span class="td-empty">—</span><span class="td-empty">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Key rules</h3>
+        <ul>
+          <li>Records inside <em>one partition</em> are strictly ordered.</li>
+          <li>There is <em>no global order</em> across partitions.</li>
+          <li>If you need messages for the same entity (e.g. <code>userId=42</code>) to stay in order, give them the <strong>same key</strong> — Kafka hashes the key to pick a partition.</li>
+          <li>Partition count = max consumer parallelism inside a group.</li>
+        </ul>
+
+        <h3>Creating a topic</h3>
+        <div class="code-block">
+          <div class="code-header"><span>bash</span><button class="copy-btn">Copy</button></div>
+<pre><code>docker exec -it hello-kafka kafka-topics.sh \
+  --bootstrap-server localhost:9092 \
+  --create \
+  --topic orders \
+  --partitions 3 \
+  --replication-factor 1</code></pre>
+        </div>
+      </section>
+
+      <!-- PRODUCERS -->
+      <section id="producers">
+        <h2>Producers</h2>
+        <p>A producer is a client that publishes records to a topic. Each record has an optional <strong>key</strong>, a <strong>value</strong>, an optional <strong>headers</strong> map, and a <strong>timestamp</strong>.</p>
+
+        <h3>Partition selection</h3>
+        <ol>
+          <li><strong>Explicit partition</strong> — you specify the partition number.</li>
+          <li><strong>Key-based</strong> — partition = <code>hash(key) % numPartitions</code>. Same key → same partition → strict order per key.</li>
+          <li><strong>Sticky/round-robin</strong> — no key, the producer spreads load across partitions.</li>
+        </ol>
+
+        <h3>Delivery guarantees</h3>
+        <table class="docs-table">
+          <thead><tr><th>Setting</th><th>Guarantee</th><th>Trade-off</th></tr></thead>
+          <tbody>
+            <tr><td><code>acks=0</code></td><td>Fire-and-forget</td><td>Fastest, may lose data</td></tr>
+            <tr><td><code>acks=1</code></td><td>Leader confirms</td><td>Lose data if leader dies before replication</td></tr>
+            <tr><td><code>acks=all</code></td><td>All ISRs confirm</td><td>Slowest, strongest</td></tr>
+            <tr><td><code>enable.idempotence=true</code></td><td>Exactly-once per partition</td><td>Recommended in modern Kafka (default since 3.0)</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- CONSUMERS -->
+      <section id="consumers">
+        <h2>Consumers</h2>
+        <p>A consumer subscribes to one or more topics and reads records in offset order. It tracks its progress by <strong>committing offsets</strong> back to a special internal topic, <code>__consumer_offsets</code>.</p>
+
+        <h3>Commit strategies</h3>
+        <ul>
+          <li><strong>Auto-commit</strong> — periodic, simplest, but can drop messages if processing fails after the commit.</li>
+          <li><strong>Manual commit</strong> — commit only after the record is fully processed. Safer; the default in production code.</li>
+          <li><strong>Transactional</strong> — pair producer + consumer in a transaction for exactly-once semantics.</li>
+        </ul>
+
+        <div class="callout warn">
+          <strong>Watch out:</strong> a consumer must <em>poll regularly</em>. If it stops polling for longer than <code>max.poll.interval.ms</code>, Kafka assumes it's dead and rebalances its partitions to another instance.
+        </div>
+      </section>
+
+      <!-- CONSUMER GROUPS -->
+      <section id="consumer-groups">
+        <h2>Consumer Groups</h2>
+        <p>A <strong>consumer group</strong> is a set of consumers cooperating to read a topic. Kafka assigns each partition to exactly <em>one</em> consumer in the group.</p>
+
+        <h3>The two patterns</h3>
+        <div class="card-grid two">
+          <div class="card">
+            <h3>Queue (work distribution)</h3>
+            <p>N consumers in the <em>same group</em> share the partitions. Each message goes to one consumer. Scale out by adding consumers (up to partition count).</p>
+          </div>
+          <div class="card">
+            <h3>Pub/sub (fan-out)</h3>
+            <p>Multiple groups subscribe to the same topic. Each group sees every message independently. Add a new subscriber without changing producers.</p>
+          </div>
+        </div>
+
+        <h3>Rebalancing</h3>
+        <p>When a consumer joins or leaves a group (or a topic gains partitions), Kafka triggers a <em>rebalance</em> to reassign partitions. During a rebalance, consumption briefly pauses.</p>
+      </section>
+
+      <!-- REPLICATION -->
+      <section id="replication">
+        <h2>Replication & ISR</h2>
+        <p>Each partition has a <strong>replication factor</strong> (RF). With RF=3, the partition exists on 3 brokers: 1 <em>leader</em> and 2 <em>followers</em>.</p>
+        <ul>
+          <li>All reads and writes go to the leader.</li>
+          <li>Followers continuously replicate from the leader.</li>
+          <li>The set of followers caught up is the <strong>In-Sync Replica</strong> (ISR) set.</li>
+          <li>If the leader dies, a follower from the ISR is elected as the new leader.</li>
+        </ul>
+
+        <p><code>min.insync.replicas</code> tells Kafka the minimum ISR size required to accept a write with <code>acks=all</code>. For production, RF=3 with <code>min.insync.replicas=2</code> is a common sweet spot.</p>
+      </section>
+
+      <!-- CLI -->
+      <section id="cli">
+        <h2>CLI Cheatsheet</h2>
+        <p>All commands assume the broker is reachable at <code>localhost:9092</code>. Inside Docker, prefix with <code>docker exec -it hello-kafka</code>.</p>
+
+        <h3>Topics</h3>
+        <div class="code-block">
+          <div class="code-header"><span>bash</span><button class="copy-btn">Copy</button></div>
+<pre><code># List
+kafka-topics.sh --bootstrap-server localhost:9092 --list
+
+# Describe
+kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders
+
+# Create
+kafka-topics.sh --bootstrap-server localhost:9092 \
+  --create --topic orders --partitions 3 --replication-factor 1
+
+# Delete
+kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic orders
+
+# Add partitions (cannot shrink)
+kafka-topics.sh --bootstrap-server localhost:9092 \
+  --alter --topic orders --partitions 6</code></pre>
+        </div>
+
+        <h3>Producers / Consumers</h3>
+        <div class="code-block">
+          <div class="code-header"><span>bash</span><button class="copy-btn">Copy</button></div>
+<pre><code># Console producer (with key)
+kafka-console-producer.sh --bootstrap-server localhost:9092 \
+  --topic orders \
+  --property "parse.key=true" --property "key.separator=:"
+
+# Console consumer from the beginning
+kafka-console-consumer.sh --bootstrap-server localhost:9092 \
+  --topic orders --from-beginning \
+  --property print.key=true --property key.separator=" → "</code></pre>
+        </div>
+
+        <h3>Consumer groups</h3>
+        <div class="code-block">
+          <div class="code-header"><span>bash</span><button class="copy-btn">Copy</button></div>
+<pre><code># List groups
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --list
+
+# Lag report
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+  --describe --group billing-group
+
+# Reset to beginning (group must be inactive)
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+  --group billing-group --reset-offsets \
+  --to-earliest --topic orders --execute</code></pre>
+        </div>
+      </section>
+
+      <!-- SPRING -->
+      <section id="spring">
+        <h2>Spring Boot integration</h2>
+        <p>Spring for Apache Kafka (<code>spring-kafka</code>) gives you a high-level template + listener abstraction over the Java Kafka client.</p>
+
+        <h3>Dependencies (Maven)</h3>
+        <div class="code-block">
+          <div class="code-header"><span>xml</span><button class="copy-btn">Copy</button></div>
+<pre><code>&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.kafka&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-kafka&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+        </div>
+
+        <h3>application.yml</h3>
+        <div class="code-block">
+          <div class="code-header"><span>yaml</span><button class="copy-btn">Copy</button></div>
+<pre><code>spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: hello-kafka-app
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "in.deepak.hellokafka.model"</code></pre>
+        </div>
+      </section>
+
+      <section id="spring-producer">
+        <h2>Spring Boot — Producer example</h2>
+        <p>Publishing an <code>OrderEvent</code> to the <code>orders</code> topic using <code>KafkaTemplate</code>.</p>
+        <div class="code-block">
+          <div class="code-header"><span>java</span><button class="copy-btn">Copy</button></div>
+<pre><code>@Service
+@RequiredArgsConstructor
+public class OrderEventProducer {
+
+  private final KafkaTemplate&lt;String, OrderEvent&gt; kafkaTemplate;
+
+  public CompletableFuture&lt;SendResult&lt;String, OrderEvent&gt;&gt; publish(OrderEvent event) {
+    // Using the orderId as the key keeps all events for an order
+    // strictly ordered on the same partition.
+    return kafkaTemplate.send("orders", event.getOrderId(), event)
+        .whenComplete((result, ex) -> {
+          if (ex != null) {
+            log.error("Failed to publish {}", event, ex);
+          } else {
+            log.info("Published {} to partition {} @ offset {}",
+                event.getOrderId(),
+                result.getRecordMetadata().partition(),
+                result.getRecordMetadata().offset());
+          }
+        });
+  }
+}</code></pre>
+        </div>
+      </section>
+
+      <section id="spring-consumer">
+        <h2>Spring Boot — Consumer example</h2>
+        <p>A <code>@KafkaListener</code> consumes from <code>orders</code> as part of the <code>billing-group</code>.</p>
+        <div class="code-block">
+          <div class="code-header"><span>java</span><button class="copy-btn">Copy</button></div>
+<pre><code>@Component
+@RequiredArgsConstructor
+public class OrderEventConsumer {
+
+  private final BillingService billing;
+
+  @KafkaListener(
+      topics = "orders",
+      groupId = "billing-group",
+      containerFactory = "orderListenerContainerFactory"
+  )
+  public void onOrder(
+      @Payload OrderEvent event,
+      @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
+      @Header(KafkaHeaders.OFFSET) long offset,
+      Acknowledgment ack
+  ) {
+    log.info("Received {} from partition {} @ offset {}",
+        event.getOrderId(), partition, offset);
+
+    billing.charge(event);
+
+    // Manual ACK only after the work succeeds — at-least-once delivery.
+    ack.acknowledge();
+  }
+}</code></pre>
+        </div>
+      </section>
+
+      <section id="spring-errors">
+        <h2>Error handling & Dead-Letter Topics</h2>
+        <p>When a listener throws, Spring Kafka can retry with backoff and then route the failed record to a <strong>dead-letter topic</strong> (DLT). The HelloKafka project demonstrates exactly this pattern — see <code>OrderDltConsumer</code>.</p>
+
+        <div class="code-block">
+          <div class="code-header"><span>java</span><button class="copy-btn">Copy</button></div>
+<pre><code>@Bean
+public DefaultErrorHandler errorHandler(KafkaTemplate&lt;String, Object&gt; template) {
+  // Retry 3 times with 2s fixed backoff, then publish to &lt;topic&gt;.DLT
+  var recoverer = new DeadLetterPublishingRecoverer(template);
+  var backoff = new FixedBackOff(2_000L, 3L);
+  var handler = new DefaultErrorHandler(recoverer, backoff);
+
+  // Don't retry deserialization errors — they will always fail.
+  handler.addNotRetryableExceptions(DeserializationException.class);
+  return handler;
+}</code></pre>
+        </div>
+
+        <ul>
+          <li>Transient errors (timeouts, 5xx) → retried automatically.</li>
+          <li>Permanent errors (bad payload, business validation) → straight to the DLT for human inspection.</li>
+          <li>The DLT topic name is <code>&lt;originalTopic&gt;.DLT</code> by default.</li>
+        </ul>
+      </section>
+
+      <!-- BEST PRACTICES -->
+      <section id="bestpractices">
+        <h2>Production best practices</h2>
+        <div class="bp-grid">
+          <div class="bp">
+            <h3>🧱 Pick partition count carefully</h3>
+            <p>You can grow partitions but never shrink. Plan for ~2–4× your max expected consumer parallelism.</p>
+          </div>
+          <div class="bp">
+            <h3>🔑 Always use keys for ordered streams</h3>
+            <p>Same entity → same key → same partition → ordered. Without a key, ordering is per-partition only.</p>
+          </div>
+          <div class="bp">
+            <h3>📦 Use a schema registry</h3>
+            <p>Avro/Protobuf + a registry prevents producers and consumers from drifting apart. Cheap insurance.</p>
+          </div>
+          <div class="bp">
+            <h3>♻️ Make consumers idempotent</h3>
+            <p>At-least-once is the default; design handlers to be safely re-run. Use the (topic, partition, offset) triple as a dedup key.</p>
+          </div>
+          <div class="bp">
+            <h3>🛟 RF=3, min.insync.replicas=2</h3>
+            <p>Standard durability config. Survives a single broker failure with no data loss.</p>
+          </div>
+          <div class="bp">
+            <h3>⏱️ Don't block the listener thread</h3>
+            <p>Heavy work? Offload to an executor or use a <code>BatchListener</code>. Long handlers cause rebalances.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MONITORING -->
+      <section id="monitoring">
+        <h2>What to monitor</h2>
+        <ul>
+          <li><strong>Consumer lag</strong> — the most important signal. Growing lag = consumers can't keep up.</li>
+          <li><strong>Under-replicated partitions</strong> — non-zero means a broker is behind or down.</li>
+          <li><strong>Request latency</strong> — produce / fetch percentiles per broker.</li>
+          <li><strong>Disk usage</strong> — Kafka retains data; size your disks for your retention.</li>
+          <li><strong>ISR shrink/expand events</strong> — sign of network or GC trouble.</li>
+        </ul>
+        <p>Tools: Kafka UI (already in this project), Prometheus + JMX Exporter, Grafana, Confluent Control Center.</p>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq">
+        <h2>FAQ</h2>
+        <details>
+          <summary>How is Kafka different from RabbitMQ?</summary>
+          <p>RabbitMQ is a broker that pushes messages and deletes them after delivery. Kafka is a durable log — messages are retained for a configurable time, multiple consumers can read independently, and you can replay history. Kafka favors throughput and replayability; RabbitMQ favors flexible routing and per-message handling.</p>
+        </details>
+        <details>
+          <summary>Can I delete a single message?</summary>
+          <p>Not directly. Kafka is append-only. You can delete <em>by key</em> using log compaction (publish a <code>null</code> value for the key), or wait for retention to expire the segment.</p>
+        </details>
+        <details>
+          <summary>What happens if a consumer is slower than the producer?</summary>
+          <p>Lag grows. Records remain in the topic until retention expires — Kafka does not push, so a slow consumer doesn't slow producers. If retention runs out before the consumer catches up, you'll skip records.</p>
+        </details>
+        <details>
+          <summary>Do I need ZooKeeper?</summary>
+          <p>No. Modern Kafka (3.3+) uses KRaft mode, where the controller quorum is run inside the brokers themselves. The HelloKafka stack uses KRaft.</p>
+        </details>
+        <details>
+          <summary>How many partitions should a topic have?</summary>
+          <p>Enough for your peak consumer parallelism, with some headroom. Common starting point: 6–12 partitions per topic. Too many partitions hurts metadata performance.</p>
+        </details>
+      </section>
+
+      <footer class="docs-footer">
+        <p>That's the tour. Reload <a href="index.html">the home page</a> for the visual overview, or jump into the HelloKafka source under <code>src/main/java/in/deepak/hellokafka/</code>.</p>
+      </footer>
+
+    </article>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

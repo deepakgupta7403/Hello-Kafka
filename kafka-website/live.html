@@ -28,6 +28,19 @@
   <main class="lab-main">
     <div class="container">
 
+      <!-- Backend-required notice (shown only when not running on localhost) -->
+      <aside class="lab-notice" id="backendNotice" hidden>
+        <span class="lab-notice-icon">⚠</span>
+        <div class="lab-notice-text">
+          <strong>This page needs the backend running locally.</strong>
+          The Live Lab talks to a Spring Boot app + Kafka on
+          <code>localhost:8080</code>, which isn't hosted here. To use it, clone the
+          repo and run <code>docker compose up</code>, then open
+          <code>http://localhost:8080/kafka-website/live.html</code>. Until then the
+          forms and dashboard below won't respond.
+        </div>
+      </aside>
+
       <!-- Header strip -->
       <section class="lab-hero">
         <div>
@@ -246,6 +259,18 @@
     </div>
   </main>
 
+  <script>
+    // Show the "needs local backend" notice when this page isn't served from a
+    // local host (e.g. when viewed on GitHub Pages), where no backend exists.
+    (function () {
+      var h = location.hostname;
+      var isLocal = h === 'localhost' || h === '127.0.0.1' || h === '' || h === '[::1]';
+      if (!isLocal) {
+        var n = document.getElementById('backendNotice');
+        if (n) n.hidden = false;
+      }
+    })();
+  </script>
   <script src="script.js"></script>
   <script src="live.js"></script>
 </body>

@@ -4,6 +4,31 @@
 .lab-body { background: var(--bg); }
 .lab-main { padding: 40px 0 80px; }
 
+/* "Backend required" notice (revealed by inline script off localhost) */
+.lab-notice {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin: 0 0 28px;
+  padding: 16px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius);
+}
+.lab-notice[hidden] { display: none; }
+.lab-notice-icon { font-size: 1.2rem; line-height: 1.4; }
+.lab-notice-text { font-size: .92rem; color: var(--text-dim); line-height: 1.5; }
+.lab-notice-text strong { color: var(--text); }
+.lab-notice-text code {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+}
+
 .lab-hero {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
